@@ -62,7 +62,7 @@ def test_cache_round_trip_and_range_filter(tmp_path) -> None:
     )
     bars = CsvHistoricalProvider(path).get_historical_bars("BTCUSD", START, END)
     cache = JsonlBarCache(tmp_path / "cache")
-    cache.save("BTCUSD", "1m", bars)
+    cache.save("BTCUSD", "1m", bars, START, END)
     loaded = cache.load("BTCUSD", "1m", START, START)
     assert len(loaded) == 1
     assert loaded[0] == bars[0]
