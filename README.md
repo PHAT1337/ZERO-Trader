@@ -14,6 +14,7 @@ An experimental, modular algorithmic trading research platform.
 - Future-horizon labels, optional scikit-learn logistic regression, probability-based strategy adapter, and expanding-window walk-forward evaluation.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
+- Paper portfolio accounting with stop-distance position sizing, per-position and total-exposure caps, daily realized-loss lockout, and realized/unrealized P&L.
 - Event-driven backtesting with next-bar-open execution, fees, spread, slippage, equity curve, drawdown, and trade statistics.
 - Deterministic strategy parameter grid search with a drawdown-penalized score and minimum-trade filter.
 - Unit tests and GitHub Actions CI.
@@ -25,6 +26,7 @@ An experimental, modular algorithmic trading research platform.
 - `backtesting`: next-bar execution simulator, cost model, portfolio valuation, and performance metrics.
 - `intelligence`: causal feature engineering, training labels, optional ML model, and walk-forward evaluation.
 - `risk`: pre-trade and daily risk controls.
+- `portfolio`: paper cash, long-only positions, risk-based sizing, exposure limits, and P&L.
 - `brokers`: paper broker implementation.
 - `strategies`: strategy protocol and baseline example.
 - `tests`: deterministic unit tests.
@@ -120,6 +122,10 @@ folds = WalkForwardEvaluator(initial_train_fraction=0.6, folds=3).evaluate(
 for fold in folds:
     print(fold.accuracy, fold.precision, fold.recall, fold.test_size)
 ```
+
+## Portfolio and risk limits
+
+The paper portfolio starts with configurable quote-currency cash (default 1,000 units; currency is not assumed). Position size is bounded by stop-distance risk, a 20% per-position notional cap, and a 60% total-exposure cap. A 3% daily realized-loss limit blocks new position sizing until the daily counter is reset. These are simulation guardrails, not a guarantee against loss; fees must be passed on fills and stop prices are sizing inputs, not guaranteed execution prices.
 
 ## Safety defaults
 
