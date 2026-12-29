@@ -50,12 +50,22 @@ class BacktestEngine:
             slippage_bps=self.config.slippage_bps,
         )
 
-    def run(self, bars: Sequence[MarketBar], strategy: Strategy) -> BacktestResult:
+    def run(
+        self,
+        bars: Sequence[MarketBar],
+        strategy: Strategy,
+        warmup_bars: Sequence[MarketBar] = (),
+    ) -> BacktestResult:
+        """Backtest evaluation bars, optionally priming strategy history without trading.
+
+        Warmup bars must immediately precede evaluation bars. They are visible to
+        strategy feature calculations but never generate fills or equity points.
+        """
         if not bars:
-            raise ValueError("bars must not be empty")
+            raise ValueError("backtest bars must not be empty")
         symbol = bars[0].symbol
         previous_timestamp = None
-        for bar in bars:
+        for bar in (*warmup_bars, *bars):
             if bar.symbol != symbol:
                 raise ValueError("backtest bars must contain exactly one symbol")
             if previous_timestamp is not None and bar.timestamp <= previous_timestamp:
@@ -78,7 +88,7 @@ class BacktestEngine:
 
         for index in range(1, len(bars)):
             execution_bar = bars[index]
-            history = bars[:index]
+            history = (*warmup_bars, *bars[:index])
             signal = strategy.generate_signal(history)
             if signal.symbol != symbol:
                 raise ValueError("strategy returned a signal for a different symbol")
