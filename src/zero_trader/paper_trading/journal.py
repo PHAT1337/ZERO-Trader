@@ -25,9 +25,9 @@ def write_run_journal(path: str | Path, result: PaperRunResult) -> int:
     records.extend({"type": "trade_event", **asdict(event)} for event in result.events)
     records.extend({"type": "portfolio_snapshot", "index": index, "snapshot": asdict(snapshot)}
                    for index, snapshot in enumerate(result.snapshots))
-    with target.open("w", encoding="utf-8", newline="\\n") as handle:
+    with target.open("w", encoding="utf-8", newline="\n") as handle:
         for record in records:
-            handle.write(json.dumps(record, default=_json_default, sort_keys=True) + "\\n")
+            handle.write(json.dumps(record, default=_json_default, sort_keys=True) + "\n")
     return len(records)
 
 
