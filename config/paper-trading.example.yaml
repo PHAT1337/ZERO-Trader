@@ -1,0 +1,27 @@
+# Research defaults only. This config is not a live trading authorization.
+mode: paper
+starting_equity_sek: 1000
+quote_currency: SEK
+market:
+  venue: binance
+  product: spot
+  symbols:
+    - BTCUSDT
+    - ETHUSDT
+  timeframes:
+    signal: 1m
+    confirmation: 5m
+    regime: 15m
+execution:
+  allow_live_orders: false
+  allow_leverage: false
+  allow_short: false
+  include_fees: true
+  include_spread: true
+  include_slippage: true
+risk:
+  enforce_daily_loss_stop: true
+  enforce_max_position_notional: true
+  reject_stale_market_data: true
+  reject_duplicate_bars: true
+  require_positive_expected_edge_after_costs: true
