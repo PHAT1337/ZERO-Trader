@@ -91,3 +91,18 @@ def test_model_rejects_prediction_before_fit() -> None:
 
     with pytest.raises(RuntimeError, match="must be fitted"):
         SklearnProbabilityModel().predict_probability([0.1, 0.2])
+
+
+def test_regime_detector_returns_valid_regime() -> None:
+    from zero_trader.intelligence.regime import MarketRegime, MarketRegimeDetector
+
+    snapshot = MarketRegimeDetector().classify(make_bars(80))
+    assert snapshot.regime in set(MarketRegime)
+    assert snapshot.atr_fraction >= 0
+
+
+def test_regime_detector_requires_history() -> None:
+    from zero_trader.intelligence.regime import MarketRegimeDetector
+
+    with pytest.raises(ValueError, match="history must not be empty"):
+        MarketRegimeDetector().classify([])
