@@ -73,4 +73,4 @@ def format_comparison_report(result: StrategyComparisonResult) -> str:
     if not result.rows:
         lines.append("(no strategies)")
     lines.append("All rows use the same bars, capital, allocation, fees, spread, and slippage.")
-    return "\\n".join(lines)
+    return "\n".join(lines)
