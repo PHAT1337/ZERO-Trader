@@ -74,3 +74,29 @@ def test_experiment_rejects_invalid_split_and_one_class_training():
     with pytest.raises(ValueError, match="both label classes"):
         run_chronological_experiment(rising, {"flat": FlatStrategy}, DummyModel,
                                      horizon=2, required_move=Decimal("0"))
+
+
+def test_backtest_warmup_is_visible_but_never_traded():
+    from zero_trader.backtesting import BacktestEngine
+
+    bars = make_bars(8)
+    warmup = bars[:5]
+    evaluation = bars[5:]
+
+    class BuyOnFirstEvaluationSignal:
+        def __init__(self):
+            self.histories = []
+
+        def generate_signal(self, history):
+            self.histories.append(tuple(bar.timestamp for bar in history))
+            latest = history[-1]
+            action = SignalAction.BUY if len(self.histories) == 1 else SignalAction.HOLD
+            return Signal(latest.symbol, action, Decimal("1"), "warmup-test", latest.timestamp)
+
+    strategy = BuyOnFirstEvaluationSignal()
+    result = BacktestEngine().run(evaluation, strategy, warmup_bars=warmup)
+
+    assert strategy.histories[0] == tuple(bar.timestamp for bar in bars[:6])
+    assert result.equity_curve[0].timestamp == evaluation[0].timestamp
+    assert all(fill.timestamp >= evaluation[0].timestamp for fill in result.fills)
+    assert result.fills[0].timestamp == evaluation[1].timestamp
