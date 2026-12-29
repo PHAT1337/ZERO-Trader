@@ -5,7 +5,6 @@ import pytest
 
 from zero_trader.backtesting import BacktestConfig, BacktestEngine
 from zero_trader.domain import MarketBar, Signal, SignalAction
-from zero_trader.strategies.base import Strategy
 
 
 class ScriptedStrategy:
@@ -78,3 +77,34 @@ def test_no_trade_keeps_initial_equity() -> None:
     assert result.final_equity == Decimal("1000")
     assert result.total_trades == 0
     assert result.net_return == Decimal("0")
+
+def test_strategy_never_sees_execution_bar() -> None:
+    bars = make_bars(["100", "110"], ["105", "115"])
+
+    class HistoryLengthStrategy:
+        observed_lengths = []
+
+        def generate_signal(self, history):
+            self.observed_lengths.append(len(history))
+            return Signal(history[-1].symbol, SignalAction.HOLD, Decimal("0"), "test", history[-1].timestamp)
+
+    strategy = HistoryLengthStrategy()
+    BacktestEngine().run(bars, strategy)
+    assert strategy.observed_lengths == [1]
+
+
+def test_config_rejects_invalid_allocation() -> None:
+    with pytest.raises(ValueError, match="allocation_fraction"):
+        BacktestConfig(allocation_fraction=Decimal("1.1"))
+
+
+def test_open_position_is_marked_to_market_at_final_close() -> None:
+    bars = make_bars(["100", "100", "120"], ["100", "100", "120"])
+    strategy = ScriptedStrategy([SignalAction.BUY, SignalAction.HOLD])
+    config = BacktestConfig(
+        initial_cash=Decimal("1000"), allocation_fraction=Decimal("1"),
+        fee_rate=Decimal("0"), spread_bps=Decimal("0"), slippage_bps=Decimal("0")
+    )
+    result = BacktestEngine(config).run(bars, strategy)
+    assert result.total_trades == 0
+    assert result.final_equity == Decimal("1200")
