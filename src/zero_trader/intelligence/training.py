@@ -1,6 +1,7 @@
 """Chronological supervised-label construction."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from collections.abc import Sequence
 
@@ -10,7 +11,7 @@ from zero_trader.intelligence.features import FeatureRow, FeatureSchema, build_f
 
 @dataclass(frozen=True, slots=True)
 class TrainingSample:
-    timestamp: object
+    timestamp: datetime
     features: tuple[float, ...]
     label: int
 
