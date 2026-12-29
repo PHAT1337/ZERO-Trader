@@ -3,12 +3,14 @@
 from zero_trader.intelligence.features import FeatureRow, FeatureSchema, build_feature_rows
 from zero_trader.intelligence.model import ProbabilityModel, SklearnProbabilityModel
 from zero_trader.intelligence.training import TrainingSample, build_training_samples
+from zero_trader.intelligence.strategy import MLProbabilityStrategy
 from zero_trader.intelligence.walk_forward import FoldResult, WalkForwardEvaluator
 
 __all__ = [
     "FeatureRow",
     "FeatureSchema",
     "FoldResult",
+    "MLProbabilityStrategy",
     "ProbabilityModel",
     "SklearnProbabilityModel",
     "TrainingSample",
