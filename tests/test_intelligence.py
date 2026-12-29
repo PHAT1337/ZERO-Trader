@@ -71,3 +71,23 @@ def test_model_rejects_single_class_training() -> None:
     model = SklearnProbabilityModel()
     with pytest.raises(ValueError, match="both classes"):
         model.fit([[0.0, 1.0]], [1])
+
+
+def test_sklearn_model_fits_and_returns_probability() -> None:
+    from zero_trader.intelligence.model import SklearnProbabilityModel
+
+    model = SklearnProbabilityModel()
+    model.fit(
+        [[0.0, 0.0], [0.1, 0.2], [0.9, 0.8], [1.0, 1.0]],
+        [0, 0, 1, 1],
+    )
+    probability = model.predict_probability([0.95, 0.9])
+    assert 0.0 <= probability <= 1.0
+    assert probability > 0.5
+
+
+def test_model_rejects_prediction_before_fit() -> None:
+    from zero_trader.intelligence.model import SklearnProbabilityModel
+
+    with pytest.raises(RuntimeError, match="must be fitted"):
+        SklearnProbabilityModel().predict_probability([0.1, 0.2])
