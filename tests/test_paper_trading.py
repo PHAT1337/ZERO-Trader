@@ -37,7 +37,9 @@ def test_paper_engine_buys_and_sells_at_next_bar_open() -> None:
     result = engine.run(bars(["100", "110", "120"]), strategy)
     assert len(result.events) == 2
     assert result.events[0].fill.price == Decimal("110")
+    assert result.events[0].fill.timestamp == bars(["100", "110", "120"])[1].timestamp
     assert result.events[1].fill.price == Decimal("120")
+    assert result.events[1].fill.timestamp == bars(["100", "110", "120"])[2].timestamp
     assert result.final_snapshot.positions == ()
     assert result.final_snapshot.realized_pnl > 0
 
