@@ -12,12 +12,14 @@ An experimental, modular algorithmic trading research platform.
 - Atomic JSONL cache, scoped to the exact requested symbol, interval, and time window.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
+- Event-driven backtesting with next-bar-open execution, fees, spread, slippage, equity curve, drawdown, and trade statistics.
 - Unit tests and GitHub Actions CI.
 
 ## Architecture
 
 - `domain`: typed market, signal, order, and portfolio models.
 - `market_data`: provider contracts, CSV provider, cache, validation, and orchestration.
+- `backtesting`: next-bar execution simulator, cost model, portfolio valuation, and performance metrics.
 - `risk`: pre-trade and daily risk controls.
 - `brokers`: paper broker implementation.
 - `strategies`: strategy protocol and baseline example.
@@ -64,6 +66,31 @@ The included CSV is synthetic example data for testing the ingestion pipeline. I
 ## Provider integration boundary
 
 The market-data engine is asset-class agnostic. A real-time exchange/broker adapter is intentionally not selected yet: the correct implementation depends on whether the project targets crypto, equities, forex, or indices, and on the provider's API, licensing, rate limits, and market-data terms. Implementations can satisfy `HistoricalDataProvider` and, where supported, `LiveDataProvider` without changing the service or strategy layer.
+
+## Backtesting
+
+The backtesting engine is single-symbol and long-only. A strategy receives only bars strictly earlier than the bar used for execution; signals are filled at the next bar open, not at the signal bar close. The engine supports fractional quantities, allocation limits, fee rate, spread and slippage assumptions, and reports net equity, drawdown, closed-trade statistics, fills, and total fees. Open inventory is marked to the final close and is not forcibly liquidated; its unrealized P&L is included in final equity, while closed-trade statistics exclude it. Backtests require real, clean, chronological OHLCV data before results can be interpreted. The sample CSV is synthetic and is not a performance dataset.
+
+Example:
+
+```python
+from datetime import datetime, timezone
+from decimal import Decimal
+from zero_trader.backtesting import BacktestConfig, BacktestEngine
+from zero_trader.market_data import CsvHistoricalProvider
+from zero_trader.strategies.baseline import MovingAverageBaseline
+
+bars = CsvHistoricalProvider("your_real_bars.csv").get_historical_bars(
+    "BTCUSDT", datetime(2025, 1, 1, tzinfo=timezone.utc),
+    datetime(2025, 6, 1, tzinfo=timezone.utc), "1m"
+)
+config = BacktestConfig(
+    initial_cash=Decimal("1000"), allocation_fraction=Decimal("0.25"),
+    fee_rate=Decimal("0.001"), spread_bps=Decimal("5"), slippage_bps=Decimal("5")
+)
+result = BacktestEngine(config).run(bars, MovingAverageBaseline(5, 20))
+print(result.net_return, result.max_drawdown, result.total_fees)
+```
 
 ## Safety defaults
 
