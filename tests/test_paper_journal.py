@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from zero_trader.domain import MarketBar, Signal, SignalAction
 from zero_trader.paper_trading import (
-    PaperRunResult, PaperTradeEvent, PaperTradingEngine,
+    PaperRunResult, PaperTradingEngine,
     read_run_journal, render_run_report, write_run_journal,
 )
 
