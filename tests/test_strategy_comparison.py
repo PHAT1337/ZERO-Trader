@@ -1,13 +1,23 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
 
 from zero_trader.backtesting import (
-    BacktestConfig, StrategyComparisonResult, compare_strategies,
+    BacktestConfig, compare_strategies,
     format_comparison_report,
 )
 from zero_trader.domain import Signal, SignalAction
-from tests.test_backtesting import make_bars
+from zero_trader.domain import MarketBar
+
+
+def make_bars(opens: list[str], closes: list[str]) -> list[MarketBar]:
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return [MarketBar("BTCUSDT", start + timedelta(minutes=i), Decimal(open_price),
+                      max(Decimal(open_price), Decimal(close_price)) + 1,
+                      min(Decimal(open_price), Decimal(close_price)) - 1,
+                      Decimal(close_price), Decimal("10"))
+            for i, (open_price, close_price) in enumerate(zip(opens, closes, strict=True))]
 
 
 class FixedActionStrategy:
