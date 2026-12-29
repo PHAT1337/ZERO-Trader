@@ -167,3 +167,32 @@ print(f"Paper fills: {len(result.events)}")
 5. Optional broker adapter only after explicit design and risk review.
 
 This project is for software engineering and research, not investment advice. Trading can result in losses.
+
+
+### Chronological ML experiment
+
+Use the experiment runner to fit a probability model on an earlier training segment
+and compare it with baseline strategies on a later, untouched test segment. Training
+labels are created only from the training segment; optional warmup bars provide
+causal feature history during evaluation but are never traded.
+
+```python
+from zero_trader.intelligence import run_chronological_experiment, SklearnProbabilityModel
+from zero_trader.strategies import MovingAverageStrategy
+
+experiment = run_chronological_experiment(
+    bars,
+    baseline_factories={"moving_average": MovingAverageStrategy},
+    model_factory=SklearnProbabilityModel,
+    train_fraction=0.70,
+    horizon=5,
+    warmup_bars=50,
+)
+print(experiment.train_start, experiment.train_end)
+print(experiment.test_start, experiment.test_end)
+print(experiment.comparison)
+```
+
+This is a chronological holdout, not a guarantee of future performance. Keep model
+selection and threshold tuning separate from the final test period to avoid
+overfitting. All evaluation remains simulated; no live orders are sent.
