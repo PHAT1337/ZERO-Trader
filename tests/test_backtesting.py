@@ -108,3 +108,39 @@ def test_open_position_is_marked_to_market_at_final_close() -> None:
     result = BacktestEngine(config).run(bars, strategy)
     assert result.total_trades == 0
     assert result.final_equity == Decimal("1200")
+
+
+def test_optimizer_ranks_parameter_combinations_deterministically() -> None:
+    from zero_trader.backtesting import StrategyOptimizer
+
+    bars = make_bars(["100", "100", "100", "100"], ["100", "100", "100", "100"])
+
+    class ParamStrategy:
+        def __init__(self, buy: bool):
+            self.buy = buy
+            self.calls = 0
+
+        def generate_signal(self, history):
+            self.calls += 1
+            action = SignalAction.BUY if self.buy and self.calls == 1 else SignalAction.HOLD
+            return Signal(history[-1].symbol, action, Decimal("1"), "optimizer-test",
+                          history[-1].timestamp)
+
+    optimizer = StrategyOptimizer(
+        BacktestConfig(initial_cash=Decimal("1000"), fee_rate=Decimal("0"),
+                       spread_bps=Decimal("0"), slippage_bps=Decimal("0")),
+        minimum_trades=0,
+    )
+    results = optimizer.optimize(
+        bars, {"buy": [False, True]}, lambda params: ParamStrategy(params["buy"])
+    )
+    assert len(results) == 2
+    assert results[0].score >= results[1].score
+
+
+def test_optimizer_rejects_empty_parameter_candidates() -> None:
+    from zero_trader.backtesting import StrategyOptimizer
+
+    bars = make_bars(["100", "100", "100"], ["100", "100", "100"])
+    with pytest.raises(ValueError, match="at least one candidate"):
+        StrategyOptimizer().optimize(bars, {"fast": []}, lambda params: ScriptedStrategy([]))
