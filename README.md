@@ -10,7 +10,7 @@ An experimental, modular algorithmic trading research platform.
 - Provider protocol that keeps ingestion independent from a specific exchange or asset class.
 - Historical CSV ingestion with symbol filtering, UTC normalization, chronological sorting, OHLCV validation, and duplicate detection.
 - Atomic JSONL cache, scoped to the exact requested symbol, interval, and time window.
-- Causal ML feature engineering (returns, EMA gap, RSI, realized volatility, ATR fraction, and volume ratio).
+- Causal ML feature engineering (returns, EMA gap, RSI, realized volatility, ATR fraction, and volume ratio), plus a high-volatility / uptrend / downtrend / range regime detector.
 - Future-horizon labels, optional scikit-learn logistic regression, probability-based strategy adapter, and expanding-window walk-forward evaluation.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
