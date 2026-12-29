@@ -34,11 +34,8 @@ class JsonlBarCache:
         return f"{left}_{right}"
 
     def _path(
-        self,
-        symbol: str,
-        interval: str,
-        start: datetime | None = None,
-        end: datetime | None = None,
+        self, symbol: str, interval: str,
+        start: datetime | None = None, end: datetime | None = None,
     ) -> Path:
         key = self._range_key(start, end)
         return self.directory / (
@@ -46,12 +43,8 @@ class JsonlBarCache:
         )
 
     def save(
-        self,
-        symbol: str,
-        interval: str,
-        bars: list[MarketBar],
-        start: datetime | None = None,
-        end: datetime | None = None,
+        self, symbol: str, interval: str, bars: list[MarketBar],
+        start: datetime | None = None, end: datetime | None = None,
     ) -> Path:
         path = self._path(symbol, interval, start, end)
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -64,10 +57,8 @@ class JsonlBarCache:
                     payload = {
                         "symbol": bar.symbol,
                         "timestamp": bar.timestamp.astimezone(timezone.utc).isoformat(),
-                        "open": str(bar.open),
-                        "high": str(bar.high),
-                        "low": str(bar.low),
-                        "close": str(bar.close),
+                        "open": str(bar.open), "high": str(bar.high),
+                        "low": str(bar.low), "close": str(bar.close),
                         "volume": str(bar.volume),
                     }
                     handle.write(json.dumps(payload, separators=(",", ":")) + "\n")
@@ -80,50 +71,48 @@ class JsonlBarCache:
         return path
 
     def load(
-        self,
-        symbol: str,
-        interval: str,
-        start: datetime | None = None,
-        end: datetime | None = None,
+        self, symbol: str, interval: str,
+        start: datetime | None = None, end: datetime | None = None,
     ) -> list[MarketBar]:
         path = self._path(symbol, interval, start, end)
-        if not path.exists():
-            return []
         if start is not None and start.tzinfo is None:
             raise ValueError("start must be timezone-aware")
         if end is not None and end.tzinfo is None:
             raise ValueError("end must be timezone-aware")
         start_utc = start.astimezone(timezone.utc) if start else None
         end_utc = end.astimezone(timezone.utc) if end else None
+        if path.exists():
+            candidates = [path]
+        else:
+            prefix = f"{self._safe_key(symbol.upper())}_{self._safe_key(interval)}_"
+            candidates = sorted(self.directory.glob(f"{prefix}*.jsonl")) if self.directory.exists() else []
+
         bars: list[MarketBar] = []
         try:
-            with path.open("r", encoding="utf-8") as handle:
-                for line_number, line in enumerate(handle, start=1):
-                    try:
-                        item = json.loads(line)
-                        timestamp = datetime.fromisoformat(item["timestamp"])
-                        if timestamp.tzinfo is None:
-                            raise ValueError("timestamp is missing timezone")
-                        timestamp = timestamp.astimezone(timezone.utc)
-                        if start_utc and timestamp < start_utc:
-                            continue
-                        if end_utc and timestamp > end_utc:
-                            continue
-                        bars.append(
-                            MarketBar(
-                                symbol=str(item["symbol"]),
-                                timestamp=timestamp,
-                                open=Decimal(item["open"]),
-                                high=Decimal(item["high"]),
-                                low=Decimal(item["low"]),
-                                close=Decimal(item["close"]),
+            for candidate in candidates:
+                with candidate.open("r", encoding="utf-8") as handle:
+                    for line_number, line in enumerate(handle, start=1):
+                        try:
+                            item = json.loads(line)
+                            timestamp = datetime.fromisoformat(item["timestamp"])
+                            if timestamp.tzinfo is None:
+                                raise ValueError("timestamp is missing timezone")
+                            timestamp = timestamp.astimezone(timezone.utc)
+                            if start_utc and timestamp < start_utc:
+                                continue
+                            if end_utc and timestamp > end_utc:
+                                continue
+                            bars.append(MarketBar(
+                                symbol=str(item["symbol"]), timestamp=timestamp,
+                                open=Decimal(item["open"]), high=Decimal(item["high"]),
+                                low=Decimal(item["low"]), close=Decimal(item["close"]),
                                 volume=Decimal(item["volume"]),
-                            )
-                        )
-                    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
-                        raise DataValidationError(
-                            f"invalid cache record at {path}:{line_number}: {exc}"
-                        ) from exc
+                            ))
+                        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                            raise DataValidationError(
+                                f"invalid cache record at {candidate}:{line_number}: {exc}"
+                            ) from exc
         except OSError as exc:
             raise CacheError(f"could not read cache {path}: {exc}") from exc
-        return sorted(bars, key=lambda bar: bar.timestamp)
+        unique = {bar.timestamp: bar for bar in bars}
+        return [unique[timestamp] for timestamp in sorted(unique)]
