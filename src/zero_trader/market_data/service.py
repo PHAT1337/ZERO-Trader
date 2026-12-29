@@ -56,5 +56,5 @@ class MarketDataService:
             seen.add(bar.timestamp)
 
         if self.cache is not None:
-            self.cache.save(symbol, interval, normalized)
+            self.cache.save(symbol, interval, normalized, start_utc, end_utc)
         return normalized
