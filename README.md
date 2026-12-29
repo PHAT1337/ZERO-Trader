@@ -101,7 +101,32 @@ result = BacktestEngine(config).run(bars, MovingAverageBaseline(5, 20))
 print(result.net_return, result.max_drawdown, result.total_fees)
 ```
 
-## Strategy comparison\n\n`compare_strategies` runs fresh strategy instances against the exact same chronological bars and shared `BacktestConfig`, including identical capital allocation, fees, spread, and slippage. Results are ranked by net return, with maximum drawdown as a tie-breaker. `format_comparison_report` prints comparable return, P&L, drawdown, trade count, win rate, and fees. This helper does not train models or create a holdout split: fit ML models only on data strictly before the evaluation window, then compare them with simple baselines on the same untouched evaluation bars.\n\nExample:\n\n```python\nfrom zero_trader.backtesting import BacktestConfig, compare_strategies, format_comparison_report\nfrom zero_trader.intelligence import MLProbabilityStrategy, SklearnProbabilityModel\nfrom zero_trader.strategies.baseline import MovingAverageBaseline\n\n# Fit the model on an earlier training segment, not on evaluation_bars.\nmodel = SklearnProbabilityModel()\nmodel.fit(training_features, training_labels)\ncomparison = compare_strategies(\n    evaluation_bars,\n    {\n        "moving_average": lambda: MovingAverageBaseline(5, 20),\n        "ml_probability": lambda: MLProbabilityStrategy(model),\n    },\n    BacktestConfig(fee_rate=Decimal("0.001"), spread_bps=Decimal("5"), slippage_bps=Decimal("5")),\n)\nprint(format_comparison_report(comparison))\n```\n\n## Strategy optimization
+## Strategy comparison
+
+`compare_strategies` runs fresh strategy instances against the exact same chronological bars and shared `BacktestConfig`, including identical capital allocation, fees, spread, and slippage. Results are ranked by net return, with maximum drawdown as a tie-breaker. `format_comparison_report` prints comparable return, P&L, drawdown, trade count, win rate, and fees. This helper does not train models or create a holdout split: fit ML models only on data strictly before the evaluation window, then compare them with simple baselines on the same untouched evaluation bars.
+
+Example:
+
+```python
+from zero_trader.backtesting import BacktestConfig, compare_strategies, format_comparison_report
+from zero_trader.intelligence import MLProbabilityStrategy, SklearnProbabilityModel
+from zero_trader.strategies.baseline import MovingAverageBaseline
+
+# Fit the model on an earlier training segment, not on evaluation_bars.
+model = SklearnProbabilityModel()
+model.fit(training_features, training_labels)
+comparison = compare_strategies(
+    evaluation_bars,
+    {
+        "moving_average": lambda: MovingAverageBaseline(5, 20),
+        "ml_probability": lambda: MLProbabilityStrategy(model),
+    },
+    BacktestConfig(fee_rate=Decimal("0.001"), spread_bps=Decimal("5"), slippage_bps=Decimal("5")),
+)
+print(format_comparison_report(comparison))
+```
+
+## Strategy optimization
 
 `StrategyOptimizer` evaluates a bounded parameter grid against a supplied training window and ranks configurations by net return minus a configurable drawdown penalty. It can reject configurations with too few closed trades. The optimizer is a research aid, not a guarantee of future performance: parameter selection on a dataset creates selection bias. Always choose parameters on an earlier training segment, then evaluate the selected configuration once on a later untouched out-of-sample segment. Do not repeatedly tune against that holdout.
 
