@@ -10,6 +10,8 @@ An experimental, modular algorithmic trading research platform.
 - Provider protocol that keeps ingestion independent from a specific exchange or asset class.
 - Historical CSV ingestion with symbol filtering, UTC normalization, chronological sorting, OHLCV validation, and duplicate detection.
 - Atomic JSONL cache, scoped to the exact requested symbol, interval, and time window.
+- Causal ML feature engineering (returns, EMA gap, RSI, realized volatility, ATR fraction, and volume ratio).
+- Future-horizon labels, optional scikit-learn logistic regression, probability-based strategy adapter, and expanding-window walk-forward evaluation.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
 - Event-driven backtesting with next-bar-open execution, fees, spread, slippage, equity curve, drawdown, and trade statistics.
@@ -20,6 +22,7 @@ An experimental, modular algorithmic trading research platform.
 - `domain`: typed market, signal, order, and portfolio models.
 - `market_data`: provider contracts, CSV provider, cache, validation, and orchestration.
 - `backtesting`: next-bar execution simulator, cost model, portfolio valuation, and performance metrics.
+- `intelligence`: causal feature engineering, training labels, optional ML model, and walk-forward evaluation.
 - `risk`: pre-trade and daily risk controls.
 - `brokers`: paper broker implementation.
 - `strategies`: strategy protocol and baseline example.
@@ -90,6 +93,27 @@ config = BacktestConfig(
 )
 result = BacktestEngine(config).run(bars, MovingAverageBaseline(5, 20))
 print(result.net_return, result.max_drawdown, result.total_fees)
+```
+
+## Intelligence / ML research
+
+Install the optional model dependency with `pip install -e ".[dev,ml]"`. Feature engineering uses only the current and previous bars. Training labels look forward by a configurable horizon, and the final horizon rows are excluded because their outcomes are not yet known. The walk-forward evaluator uses expanding chronological training windows; it never shuffles observations. The initial classifier is regularized scikit-learn logistic regression, selected as a transparent and reproducible baseline before trying more complex models.
+
+The ML strategy adapter emits long/flat signals from configurable probability thresholds. It is not automatically wired to live execution. Probability is not a calibrated guarantee of return, and classification accuracy alone is not evidence of a profitable strategy. Candidate models must be compared against no-trade and simple baselines using cost-aware backtests on genuinely out-of-sample data.
+
+Example:
+
+```python
+from zero_trader.intelligence import (
+    SklearnProbabilityModel, WalkForwardEvaluator, build_training_samples,
+)
+
+samples = build_training_samples(bars, horizon=5, required_move=Decimal("0.003"))
+folds = WalkForwardEvaluator(initial_train_fraction=0.6, folds=3).evaluate(
+    samples, SklearnProbabilityModel
+)
+for fold in folds:
+    print(fold.accuracy, fold.precision, fold.recall, fold.test_size)
 ```
 
 ## Safety defaults
