@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.11"]
+ml = ["scikit-learn>=1.5,<2.0"]
 
 [project.scripts]
 zero-trader = "zero_trader.__main__:main"
