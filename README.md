@@ -42,7 +42,7 @@ Requires Python 3.11+.
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,ml]"
 pytest
 python -m zero_trader
 ```
@@ -108,6 +108,7 @@ print(result.net_return, result.max_drawdown, result.total_fees)
 Example:
 
 ```python
+from decimal import Decimal
 from zero_trader.backtesting import BacktestConfig, compare_strategies, format_comparison_report
 from zero_trader.intelligence import MLProbabilityStrategy, SklearnProbabilityModel
 from zero_trader.strategies.baseline import MovingAverageBaseline
@@ -139,6 +140,7 @@ The ML strategy adapter emits long/flat signals from configurable probability th
 Example:
 
 ```python
+from decimal import Decimal
 from zero_trader.intelligence import (
     SklearnProbabilityModel, WalkForwardEvaluator, build_training_samples,
 )
