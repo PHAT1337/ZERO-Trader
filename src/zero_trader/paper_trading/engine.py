@@ -75,7 +75,7 @@ class PaperTradingEngine:
                 quantity = self.portfolio.position_size(symbol, price, stop)
                 if quantity > 0:
                     order = OrderRequest(symbol, Side.BUY, quantity, price)
-                    fill = self.broker.execute(order)
+                    fill = self.broker.execute(order, timestamp=execution_bar.timestamp)
                     self.portfolio.apply_fill(fill.symbol, fill.side, fill.quantity, fill.price, fill.fee)
                     events.append(PaperTradeEvent(signal, fill))
             elif signal.action == SignalAction.SELL:
