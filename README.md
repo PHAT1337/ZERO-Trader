@@ -15,6 +15,7 @@ An experimental, modular algorithmic trading research platform.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
 - Event-driven backtesting with next-bar-open execution, fees, spread, slippage, equity curve, drawdown, and trade statistics.
+- Deterministic strategy parameter grid search with a drawdown-penalized score and minimum-trade filter.
 - Unit tests and GitHub Actions CI.
 
 ## Architecture
@@ -95,6 +96,10 @@ result = BacktestEngine(config).run(bars, MovingAverageBaseline(5, 20))
 print(result.net_return, result.max_drawdown, result.total_fees)
 ```
 
+## Strategy optimization
+
+`StrategyOptimizer` evaluates a bounded parameter grid against a supplied training window and ranks configurations by net return minus a configurable drawdown penalty. It can reject configurations with too few closed trades. The optimizer is a research aid, not a guarantee of future performance: parameter selection on a dataset creates selection bias. Always choose parameters on an earlier training segment, then evaluate the selected configuration once on a later untouched out-of-sample segment. Do not repeatedly tune against that holdout.
+
 ## Intelligence / ML research
 
 Install the optional model dependency with `pip install -e ".[dev,ml]"`. Feature engineering uses only the current and previous bars. Training labels look forward by a configurable horizon, and the final horizon rows are excluded because their outcomes are not yet known. The walk-forward evaluator uses expanding chronological training windows; it never shuffles observations. The initial classifier is regularized scikit-learn logistic regression, selected as a transparent and reproducible baseline before trying more complex models.
@@ -129,7 +134,7 @@ for fold in folds:
 1. Market-data foundation: provider contracts, CSV ingestion, validation, and local cache. **Implemented.**
 2. Select an asset class and integrate its historical/live data provider.
 3. Backtesting engine and realistic fees/slippage.
-4. ML feature pipeline and walk-forward evaluation.
+4. ML feature pipeline and walk-forward evaluation. **Initial pipeline implemented.**
 5. Optional broker adapter only after explicit design and risk review.
 
 This project is for software engineering and research, not investment advice. Trading can result in losses.
