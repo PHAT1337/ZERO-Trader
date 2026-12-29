@@ -1,9 +1,9 @@
 """Causal, dependency-light technical feature engineering."""
 
-from dataclasses import dataclass
-from decimal import Decimal
-from math import sqrt
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from math import sqrt
 
 from zero_trader.domain import MarketBar
 
@@ -28,7 +28,7 @@ class FeatureSchema:
 @dataclass(frozen=True, slots=True)
 class FeatureRow:
     symbol: str
-    timestamp: object
+    timestamp: datetime
     values: tuple[float, ...]
     names: tuple[str, ...]
 
@@ -60,6 +60,8 @@ def build_feature_rows(
         previous = bar.timestamp
 
     closes = [float(bar.close) for bar in bars]
+    if any(value <= 0 for value in closes):
+        raise ValueError("close prices must be positive")
     highs = [float(bar.high) for bar in bars]
     lows = [float(bar.low) for bar in bars]
     volumes = [float(bar.volume) for bar in bars]
