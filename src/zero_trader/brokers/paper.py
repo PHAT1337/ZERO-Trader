@@ -1,5 +1,6 @@
 """Deterministic paper broker. Never routes orders to an exchange."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from zero_trader.domain import Fill, OrderRequest, utc_now
@@ -12,7 +13,7 @@ class PaperBroker:
         self.fee_rate = fee_rate
         self.fills: list[Fill] = []
 
-    def execute(self, order: OrderRequest) -> Fill:
+    def execute(self, order: OrderRequest, timestamp: datetime | None = None) -> Fill:
         fee = order.quantity * order.reference_price * self.fee_rate
         fill = Fill(
             symbol=order.symbol,
@@ -20,7 +21,7 @@ class PaperBroker:
             quantity=order.quantity,
             price=order.reference_price,
             fee=fee,
-            timestamp=utc_now(),
+            timestamp=timestamp or utc_now(),
         )
         self.fills.append(fill)
         return fill
