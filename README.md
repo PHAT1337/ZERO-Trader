@@ -15,6 +15,7 @@ An experimental, modular algorithmic trading research platform.
 - Market-data service that validates requests and provider responses.
 - Paper broker and pre-trade risk controls.
 - Paper portfolio accounting with stop-distance position sizing, per-position and total-exposure caps, daily realized-loss lockout, and realized/unrealized P&L.
+- Historical paper-trading loop with next-bar-open simulated fills, deterministic event history, and portfolio snapshots.
 - Event-driven backtesting with next-bar-open execution, fees, spread, slippage, equity curve, drawdown, and trade statistics.
 - Deterministic strategy parameter grid search with a drawdown-penalized score and minimum-trade filter.
 - Unit tests and GitHub Actions CI.
@@ -27,6 +28,8 @@ An experimental, modular algorithmic trading research platform.
 - `intelligence`: causal feature engineering, training labels, optional ML model, and walk-forward evaluation.
 - `risk`: pre-trade and daily risk controls.
 - `portfolio`: paper cash, long-only positions, risk-based sizing, exposure limits, and P&L.
+- `paper_trading`: historical paper execution loop and immutable run/event results.
+- `dashboard`: terminal-friendly portfolio summary.
 - `brokers`: paper broker implementation.
 - `strategies`: strategy protocol and baseline example.
 - `tests`: deterministic unit tests.
@@ -126,6 +129,26 @@ for fold in folds:
 ## Portfolio and risk limits
 
 The paper portfolio starts with configurable quote-currency cash (default 1,000 units; currency is not assumed). Position size is bounded by stop-distance risk, a 20% per-position notional cap, and a 60% total-exposure cap. A 3% daily realized-loss limit blocks new position sizing until the daily counter is reset. These are simulation guardrails, not a guarantee against loss; fees must be passed on fills and stop prices are sizing inputs, not guaranteed execution prices.
+
+## Historical paper trading
+
+The `PaperTradingEngine` accepts chronological bars and a strategy. A signal formed from a completed bar is executed at the next bar's open, never at the signal bar's close. The engine records simulated fills and portfolio snapshots and rejects mixed-symbol or out-of-order input. It is deliberately historical and in-memory: it does not poll an exchange, persist credentials, or submit live orders.
+
+```python
+from zero_trader.dashboard import render_dashboard
+from zero_trader.paper_trading import PaperTradingEngine
+from zero_trader.portfolio import PortfolioManager
+from zero_trader.strategies.baseline import MovingAverageBaseline
+
+portfolio = PortfolioManager(initial_cash=Decimal("1000"))
+result = PaperTradingEngine(portfolio=portfolio).run(
+    historical_bars, MovingAverageBaseline(fast_window=5, slow_window=20)
+)
+print(render_dashboard(result.final_snapshot, quote_currency="USD"))
+print(f"Paper fills: {len(result.events)}")
+```
+
+`PaperTradingEngine` defaults to a 2% stop-distance input for sizing. This is not an actual stop order and does not guarantee a maximum loss; gaps, fees, slippage, and liquidity can increase losses. Supply realistic costs and validate on untouched data.
 
 ## Safety defaults
 
