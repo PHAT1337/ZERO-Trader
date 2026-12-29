@@ -39,4 +39,4 @@ def render_run_report(result: PaperRunResult, quote_currency: str = "USD") -> st
             f"{fill.quantity} {fill.symbol} @ {fill.price} "
             f"(fee {fill.fee}) — {event.signal.reason}"
         )
-    return "\\n".join(lines)
+    return "\n".join(lines)
