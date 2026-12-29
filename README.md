@@ -178,11 +178,11 @@ causal feature history during evaluation but are never traded.
 
 ```python
 from zero_trader.intelligence import run_chronological_experiment, SklearnProbabilityModel
-from zero_trader.strategies import MovingAverageStrategy
+from zero_trader.strategies.baseline import MovingAverageBaseline
 
 experiment = run_chronological_experiment(
     bars,
-    baseline_factories={"moving_average": MovingAverageStrategy},
+    baseline_factories={"moving_average": MovingAverageBaseline},
     model_factory=SklearnProbabilityModel,
     train_fraction=0.70,
     horizon=5,
