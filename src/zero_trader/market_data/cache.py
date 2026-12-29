@@ -23,11 +23,37 @@ class JsonlBarCache:
             raise ValueError("cache key must contain safe characters")
         return cleaned
 
-    def _path(self, symbol: str, interval: str) -> Path:
-        return self.directory / f"{self._safe_key(symbol.upper())}_{self._safe_key(interval)}.jsonl"
+    @staticmethod
+    def _range_key(start: datetime | None, end: datetime | None) -> str:
+        if start is None or end is None:
+            return "all"
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ValueError("cache range must be timezone-aware")
+        left = start.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        right = end.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        return f"{left}_{right}"
 
-    def save(self, symbol: str, interval: str, bars: list[MarketBar]) -> Path:
-        path = self._path(symbol, interval)
+    def _path(
+        self,
+        symbol: str,
+        interval: str,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> Path:
+        key = self._range_key(start, end)
+        return self.directory / (
+            f"{self._safe_key(symbol.upper())}_{self._safe_key(interval)}_{key}.jsonl"
+        )
+
+    def save(
+        self,
+        symbol: str,
+        interval: str,
+        bars: list[MarketBar],
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> Path:
+        path = self._path(symbol, interval, start, end)
         self.directory.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(path.suffix + ".tmp")
         try:
@@ -60,7 +86,7 @@ class JsonlBarCache:
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> list[MarketBar]:
-        path = self._path(symbol, interval)
+        path = self._path(symbol, interval, start, end)
         if not path.exists():
             return []
         if start is not None and start.tzinfo is None:
