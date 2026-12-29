@@ -1,0 +1,18 @@
+"""Feature engineering, supervised models, and chronological evaluation."""
+
+from zero_trader.intelligence.features import FeatureRow, FeatureSchema, build_feature_rows
+from zero_trader.intelligence.model import ProbabilityModel, SklearnProbabilityModel
+from zero_trader.intelligence.training import TrainingSample, build_training_samples
+from zero_trader.intelligence.walk_forward import FoldResult, WalkForwardEvaluator
+
+__all__ = [
+    "FeatureRow",
+    "FeatureSchema",
+    "FoldResult",
+    "ProbabilityModel",
+    "SklearnProbabilityModel",
+    "TrainingSample",
+    "WalkForwardEvaluator",
+    "build_feature_rows",
+    "build_training_samples",
+]
