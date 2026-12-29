@@ -30,13 +30,15 @@ def compare_strategies(
     bars: Sequence[MarketBar],
     strategy_factories: Mapping[str, Callable[[], Strategy]],
     config: BacktestConfig | None = None,
+    warmup_bars: Sequence[MarketBar] = (),
 ) -> StrategyComparisonResult:
     """Run fresh strategies on identical bars and identical execution assumptions.
 
     Factories are called once per strategy so mutable strategy state cannot leak
     between runs. Results are ranked by net return, with drawdown as tie-breaker.
     This is a comparison harness, not a train/test split: callers must ensure
-    model fitting uses only data available before the evaluation window.
+    model fitting uses only data available before the evaluation window. Optional
+    warmup bars prime feature history but are excluded from simulated trading.
     """
     if not bars:
         raise ValueError("bars must not be empty")
@@ -48,7 +50,7 @@ def compare_strategies(
     rows: list[StrategyComparisonRow] = []
     for name, factory in strategy_factories.items():
         strategy = factory()
-        result = BacktestEngine(settings).run(bars, strategy)
+        result = BacktestEngine(settings).run(bars, strategy, warmup_bars=warmup_bars)
         rows.append(StrategyComparisonRow(name, result))
     rows.sort(key=lambda row: (row.result.net_return, -row.result.max_drawdown), reverse=True)
     return StrategyComparisonResult(tuple(rows), settings.quote_currency)
