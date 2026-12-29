@@ -4,7 +4,7 @@ from decimal import Decimal
 import pytest
 
 from zero_trader.domain import MarketBar
-from zero_trader.intelligence.features import FeatureSchema, build_feature_rows
+from zero_trader.intelligence.features import build_feature_rows
 from zero_trader.intelligence.training import build_training_samples
 from zero_trader.intelligence.walk_forward import WalkForwardEvaluator
 
