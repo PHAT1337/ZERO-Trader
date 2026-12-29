@@ -132,7 +132,7 @@ The paper portfolio starts with configurable quote-currency cash (default 1,000 
 
 ## Historical paper trading
 
-The `PaperTradingEngine` accepts chronological bars and a strategy. A signal formed from a completed bar is executed at the next bar's open, never at the signal bar's close. The engine records simulated fills and portfolio snapshots and rejects mixed-symbol or out-of-order input. It is deliberately historical and in-memory: it does not poll an exchange, persist credentials, or submit live orders.
+The `PaperTradingEngine` accepts chronological bars and a strategy. A signal formed from a completed bar is executed at the next bar's open, never at the signal bar's close; fill timestamps use that historical execution bar. The engine records simulated fills and portfolio snapshots and rejects mixed-symbol or out-of-order input. `write_run_journal` persists a run as JSONL and `read_run_journal` loads its records; `render_run_report` prints final account metrics, an equity sparkline, and the simulated fills. Journals contain simulation results only. The engine does not poll an exchange, persist credentials, or submit live orders.
 
 ```python
 from zero_trader.dashboard import render_dashboard
